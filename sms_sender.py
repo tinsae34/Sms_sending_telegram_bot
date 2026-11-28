@@ -62,7 +62,7 @@ url = f"https://api.telegram.org/bot{BOT_TOKEN}/setMyCommands"
 geolocator = Nominatim(user_agent="ssas-bot")
 
 
-# Create files if not exist
+# Create state file
 
 
 for file in [JSON_FILE, STATE_FILE]:
@@ -85,7 +85,7 @@ Commands = [
 
 ]
 
-# Fields expected in the delivery form
+
 Data_Message = [
     {"field": "pickup", "label": "Enter pickup location: / መነሻ ቦታን ያስገቡ:"},
     {"field": "sender_phone", "label": "Enter sender's phone number: / የላኪውን ስልክ ቁጥር ያስገቡ:"},
@@ -151,7 +151,7 @@ def get_address_from_coordinates(lat, lon):
 
 def remove_keyboard(chat_id):
     keyboard = {"remove_keyboard": True}
-    send_message(chat_id, "✅Confirmed ", reply_markup=keyboard)  
+    send_message(chat_id, "Confirmed ", reply_markup=keyboard)  
 
 
 
@@ -160,10 +160,10 @@ def save_delivery(data):
     try:
         
         deliveries_collection.insert_one(data)
-        print("✅ Delivery saved to MongoDB.")
+        print(" Delivery saved to MongoDB.")
         logging.info(f"Delivery saved: {data}")
     except Exception as e:
-        print("❌ Failed to save to MongoDB:", e)
+        print(" Failed to save to MongoDB:", e)
         logging.error(f"Error saving delivery: {e}")    
 
 
@@ -190,9 +190,9 @@ def send_sms(phone_number, message):
         print("🔍 Full JSON Response:", json_resp)  # ← ADD THIS LINE
 
         if json_resp.get('acknowledge') == 'success':
-            print('✅ SMS sent successfully!')
+            print(' SMS sent successfully!')
         else:
-            print('❌ API responded with error:', json_resp)
+            print('API responded with error:', json_resp)
 
     else:
             # anything other than 200 goes here.
@@ -202,10 +202,10 @@ def send_sms(phone_number, message):
 def save_feedback(data):
     try:
         feedback_collection.insert_one(data)
-        print("✅ Feedback saved to MongoDB.")
+        print(" Feedback saved to MongoDB.")
         logging.info(f"Feedback saved: {data}")
     except Exception as e:
-        print("❌ Failed to save feedback:", e)
+        print("Failed to save feedback:", e)
         error_message = f"Error saving feedback: {e}"
 
 
@@ -234,7 +234,7 @@ def mark_free_delivery_used(chat_id, level):
 
 def main():
     last_update_id = load_offset()
-    print("🚀 Bot is running...")
+    print(" Bot is running...")
     logging.info("Bot started successfully.")
     response = requests.post(url, json={"commands": Commands})
     
@@ -253,20 +253,20 @@ def main():
                 if data == "start_over":
                     states[chat_id] = {"step": 0, "data": {}}
                     save_states(states)
-                    send_message(chat_id, "🔄 Starting over. Let's begin again.")
+                    send_message(chat_id, " Starting over. Let's begin again.")
                     send_message(chat_id, Data_Message[0]['label'])
                 elif data == "keep_going":
                     step = states[chat_id]["step"]
                     current_field = Data_Message[step]["label"]
-                    send_message(chat_id, f"📍 Continuing your current session.\n\n{current_field}")
+                    send_message(chat_id, f" Continuing your current session.\n\n{current_field}")
                 elif data == "new_order":
                     states[chat_id] = {"step": 0, "data": {}}
                     save_states(states)
-                    send_message(chat_id, "📦 Great! Let's begin your new order.")
+                    send_message(chat_id, " Great! Let's begin your new order.")
                     send_message(chat_id, Data_Message[0]["label"])
 
                 elif data == "no_more_orders":
-                    send_message(chat_id, "👍 Thank you for using Tolo Delivery!\nYou can type /start anytime to create a new delivery.")
+                    send_message(chat_id, " Thank you for using Tolo Delivery!\nYou can type /start anytime to create a new delivery.")
 
             message = result.get("message")
             if not message:
@@ -284,7 +284,7 @@ def main():
                 save_states(states)
                 logging.info(f"Location received for chat_id {chat_id}: {lat}, {lon}")
                 request_payment_option(chat_id)
-                continue  # ✅ No update to last_update_id here
+                continue  #  No update to last_update_id here
 
             if "text" not in message:
                 continue
@@ -295,14 +295,14 @@ def main():
             if text.lower() in ["/about", "/contact", "/feedback", "/price"]:
                 # Check if user is in an active delivery session (step is integer)
                 if chat_id in states and isinstance(states[chat_id].get("step"), int):
-                    send_message(chat_id, "⚠️ You have an active delivery session. Please finish or cancel it before using this command.")
+                    send_message(chat_id, " You have an active delivery session. Please finish or cancel it before using this command.")
                     logging.info(f"Blocked {text} command for active session user {chat_id}")
                     continue
 
             if text.lower() == "/feedback":
                 states[chat_id] = {"step": "feedback"}  # special mode
                 save_states(states)
-                send_message(chat_id, "📝 Please type your feedback below. / እባክዎ እቅድዎን እዚህ ያስገቡ:")
+                send_message(chat_id, "Please type your feedback below. / እባክዎ እቅድዎን እዚህ ያስገቡ:")
                 continue
 
             # If user is in feedback mode
@@ -316,13 +316,13 @@ def main():
                     "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 }
                 save_feedback(feedback_data)
-                send_message(chat_id, "✅ Thank you for your feedback! / እናመሰግናለን ለእቅድዎ!")
+                send_message(chat_id, " Thank you for your feedback! / እናመሰግናለን ለእቅድዎ!")
                 del states[chat_id]
                 save_states(states)
                 continue
             elif text.lower() == "/about":
                 send_message(chat_id,
-                    "📦 *About Tolo Delivery*\n\n"
+                    " *About Tolo Delivery*\n\n"
                     "Tolo Delivery is a fast and reliable delivery service helping you send packages across Addis Ababa.\n"
                     "We are committed to making your delivery experience quick and seamless.\n\n"
                     "ቶሎ ዴሊቨሪ በአዲስ አበባ ውስጥ ጥቅሎችን ለመላክ የሚረዳ ፈጣን እና አስተማማኝ የአቅርቦት አገልግሎት ነው. \n"
@@ -342,7 +342,7 @@ def main():
                 )
             elif text.lower() == "/price":
                 send_message(chat_id,
-                    "💰 *Delivery Price*: \n\n"
+                    " *Delivery Price*: \n\n"
                     "1 - 5 km: 100 birr\n"
                     "6 - 10 km: 200 birr\n"
                     "11 - 20 km: 300 birr\n"
@@ -362,15 +362,15 @@ def main():
                 to_next = next_target - delivery_count
 
                 used = has_used_free_delivery(chat_id, level)
-                free_text = "✅ Used" if used else "🎁 Available"
+                free_text = " Used" if used else " Available"
 
                 msg = (
-                    f"🏅 *Your Level Info*\n\n"
+                    f" *Your Level Info*\n\n"
                     f"Level: {level}\n"
                     f"Deliveries made: {delivery_count}\n"
                     f"Free delivery at this level: {free_text}\n\n"
-                    f"📈 {to_next} more deliveries to reach Level {next_level}.\n"
-                    f"Keep delivering with Tolo! 🚀"
+                    f" {to_next} more deliveries to reach Level {next_level}.\n"
+                    f"Keep delivering! "
                 )
                 send_message(chat_id, msg)
                 continue
@@ -381,16 +381,16 @@ def main():
                 ).sort("timestamp", -1).limit(5))
 
                 if not recent_deliveries:
-                    send_message(chat_id, "📭 You haven’t made any deliveries yet.")
+                    send_message(chat_id, " You haven’t made any deliveries yet.")
                     continue
 
-                message_lines = ["📦 *Your Last 5 Deliveries:*"]
+                message_lines = [" *Your Last 5 Deliveries:*"]
                 for d in recent_deliveries:
                     date_str = d.get("timestamp", "N/A")
                     level = d.get("user_level", "N/A")
-                    free = "✅ Free" if d.get("is_free_delivery") else "💰 Paid"
+                    free = " Free" if d.get("is_free_delivery") else " Paid"
                     destination = d.get("receiver_location", "Unknown")
-                    message_lines.append(f"📍 {destination}\n🗓️ {date_str} | {level} | {free}\n")
+                    message_lines.append(f" {destination}\n {date_str} | {level} | {free}\n")
 
                 send_message(chat_id, "\n".join(message_lines))
                 continue
@@ -407,11 +407,11 @@ def main():
                     
                     reply_markup = {
                         "inline_keyboard": [
-                            [{"text": "✅ Yes, start over", "callback_data": "start_over"}],
-                            [{"text": "❌ No, continue current", "callback_data": "keep_going"}]
+                            [{"text": " Yes, start over", "callback_data": "start_over"}],
+                            [{"text": " No, continue current", "callback_data": "keep_going"}]
                         ]
                     }
-                    send_message(chat_id, "⚠️ You already have an active delivery. Do you want to cancel it and start over?", reply_markup=reply_markup)
+                    send_message(chat_id, " You already have an active delivery. Do you want to cancel it and start over?", reply_markup=reply_markup)
                 else:
                     db.bot_events.insert_one({
                         "event": "fallback",
@@ -420,7 +420,7 @@ def main():
                     })
                     states[chat_id] = {"step": 0, "data": {}}
                     save_states(states)
-                    send_message(chat_id, "👋 Selam! Welcome to Tolo Delivery.\nሰላም! ወደ ቶሎ ዴሊቨሪ እንኳን በደህና መጡ።\nLet's begin / እንጀምር።")
+                    send_message(chat_id, " Selam! Welcome to Tolo Delivery.\nሰላም! ወደ ቶሎ ዴሊቨሪ እንኳን በደህና መጡ።\nLet's begin / እንጀምር።")
                     send_message(chat_id, Data_Message[0]['label'])
 
             
@@ -428,7 +428,7 @@ def main():
                 if chat_id in states:
                     del states[chat_id]
                     save_states(states)
-                    send_message(chat_id, "❌ Operation cancelled. / እቅዱ ተሰርዟል።")
+                    send_message(chat_id, " Operation cancelled. / እቅዱ ተሰርዟል።")
                 else:
                     send_message(chat_id, "No operation to cancel. / ምንም እቅድ የለም።")
 
@@ -441,13 +441,13 @@ def main():
                 if field in ["sender_phone", "receiver_phone"]:
                     if not ((text.startswith("09") and len(text) == 10 and text.isdigit()) or
                             (text.startswith("+2519") and len(text) == 13 and text[1:].isdigit())):
-                        send_message(chat_id, "⚠️ Invalid Ethiopian phone number. Example: 0912345678 or +251912345678 / እባክዎ ትክክል የኢትዮጵያ ስልክ ቁጥር ያስገቡ።")
+                        send_message(chat_id, " Invalid Ethiopian phone number. Example: 0912345678 or +251912345678 / እባክዎ ትክክል የኢትዮጵያ ስልክ ቁጥር ያስገቡ።")
                         logging.warning(f"Invalid phone number input from chat_id {chat_id}: {text}")
                         continue
 
                 if field == "Quantity":
                     if not text.isdigit() or int(text) <= 0:
-                        send_message(chat_id, "⚠️ Please enter a valid quantity (positive number). / እባክዎ ትክክል ቁጥር ያስገቡ።")
+                        send_message(chat_id, " Please enter a valid quantity (positive number). / እባክዎ ትክክል ቁጥር ያስገቡ።")
                         logging.warning(f"Invalid quantity input from chat_id {chat_id}: {text}")
                         continue
 
@@ -481,7 +481,7 @@ def main():
                         else:
                             send_message(chat_id, next_field_info["label"])
                         continue
-                # ✅ User selected valid input → now remove keyboard
+                #  User selected valid input → now remove keyboard
 
              
                 
@@ -528,11 +528,11 @@ def main():
                     reply_markup = {
                         "inline_keyboard": [
                             [{"text": "➕ New Order", "callback_data": "new_order"}],
-                            [{"text": "❌ Done", "callback_data": "no_more_orders"}]
+                            [{"text": " Done", "callback_data": "no_more_orders"}]
                         ]
                     }
 
-                    send_message(chat_id, "✅ Your order has been accepted! We Will Notify via sms When Driver Is Assigned Thank you for using Tolo Delivery..\nWould you like to place another order? \n ትዕዛዝዎ ተቀባይነት አግኝቷል! ሾፌሩ ሲመደብ በSMS አማካኝነት እናሳውቆታለን። ቶሎ ዴሊቨሪ በመጠቀምዎ እናመሰግናለን\n ሌላ ትእዛዝ መጨመር ይፍልጋሉ?", reply_markup=reply_markup)
+                    send_message(chat_id, " Your order has been accepted! We Will Notify via sms When Driver Is Assigned Thank you for using Tolo Delivery..\nWould you like to place another order? \n ትዕዛዝዎ ተቀባይነት አግኝቷል! ሾፌሩ ሲመደብ በSMS አማካኝነት እናሳውቆታለን። ቶሎ ዴሊቨሪ በመጠቀምዎ እናመሰግናለን\n ሌላ ትእዛዝ መጨመር ይፍልጋሉ?", reply_markup=reply_markup)
                 
                
                     
@@ -552,4 +552,4 @@ if __name__ == '__main__':
     try:
         main()
     except Exception as e:
-        logging.critical(f"🚨 Bot crashed: {e}", exc_info=True)
+        logging.critical(f" Bot crashed: {e}", exc_info=True)
